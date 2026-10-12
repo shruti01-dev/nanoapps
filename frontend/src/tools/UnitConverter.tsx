@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { categoryVars } from '../lib/categories'
 
 const groups = {
   length: {
@@ -52,7 +53,7 @@ export default function UnitConverter() {
   }
 
   return (
-    <div className="rounded-[13px] border border-line bg-tile-green p-6">
+    <div className="category-surface rounded-[13px] border border-line p-6" style={categoryVars('unit-converter')}>
       <h2 className="font-display text-lg font-semibold text-ink">A different unit. The same amount.</h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-semibold text-muted sm:col-span-2">
@@ -87,7 +88,7 @@ export default function UnitConverter() {
       {result == null ? (
         <p className="mt-4 text-sm text-clay">Enter a valid number to convert.</p>
       ) : (
-        <div className="mt-4 rounded-[9px] bg-tile-blue px-4 py-3">
+        <div className="mt-4 rounded-[9px] bg-paper px-4 py-3">
           <p className="text-xs text-tile-blue-ink">Converted value</p>
           <p className="font-display text-3xl font-semibold text-blueprint">{format.format(result)}</p>
           <p className="mt-1 text-xs text-muted">{units[to as keyof typeof units]}</p>

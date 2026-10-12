@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { categoryVars } from '../lib/categories'
 import { cleanCsv, parseCsv, toCsv } from './csv'
 
 export default function DataCleaner() {
@@ -25,7 +26,7 @@ export default function DataCleaner() {
   }
 
   return (
-    <div className="bracket-card bg-tile-green p-6">
+    <div className="category-surface bracket-card p-6" style={categoryVars('data-cleaner')}>
       <h2 className="font-display text-lg font-semibold text-ink">Data cleaner</h2>
       <p className="mt-2 text-sm text-ink/60">
         Trim cells, drop empty rows, and remove duplicate rows from a CSV.

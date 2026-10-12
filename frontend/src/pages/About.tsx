@@ -1,4 +1,4 @@
-﻿import Navbar from '../components/Navbar'
+import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 
 export default function About() {
@@ -16,10 +16,10 @@ export default function About() {
         <section className="px-6 py-16">
           <div className="mx-auto max-w-2xl">
             <h2 className="font-display text-xl font-semibold text-ink">What we believe</h2>
-            <div className="mt-6 flex flex-col gap-6 text-sm leading-relaxed text-ink/80">
-              <p>A tool should do one job well. We would rather ship a redactor that only redacts, or a renamer that only renames, than bolt ten features onto something that loses focus.</p>
-              <p>Software should be affordable to try. That is why most of our web tools are available on a simple monthly or yearly plan, and desktop software is a one-time purchase - no forced bundles, no surprise renewals.</p>
-              <p>Everything you buy should live in one place. Your dashboard keeps every purchase, every download, and every invoice together - so you are never digging through old emails to find a license key.</p>
+            <div className="mt-6 flex flex-col gap-4 text-sm leading-relaxed text-ink/80">
+              <p className="bg-tile-teal p-5">A tool should do one job well. We would rather ship a redactor that only redacts, or a renamer that only renames, than bolt ten features onto something that loses focus.</p>
+              <p className="bg-tile-purple p-5">Software should be affordable to try. That is why most of our web tools are available on a simple monthly or yearly plan, and desktop software is a one-time purchase - no forced bundles, no surprise renewals.</p>
+              <p className="bg-tile-coral p-5">Everything you buy should live in one place. Your dashboard keeps every purchase, every download, and every invoice together - so you are never digging through old emails to find a license key.</p>
             </div>
           </div>
         </section>

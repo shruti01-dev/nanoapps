@@ -3,6 +3,8 @@ export type CatalogProduct = {
   name: string
   slug: string
   description: string
+  tagline?: string
+  features?: string[]
   type: 'web' | 'desktop'
   price: number
   pricing_model: 'one_time' | 'subscription'

@@ -81,12 +81,8 @@ export const getProductPlatforms = async (productId: number) => {
 
   const platforms = new Set(files.rows.map((row) => row.platform as string));
   const row = product.rows[0];
-  if (row?.windows_download_url) platforms.add('windows');
+  if (row?.windows_download_url || row?.free_download_url) platforms.add('windows');
   if (row?.mac_download_url) platforms.add('mac');
-  if (row?.free_download_url) {
-    if (!row.windows_download_url) platforms.add('windows');
-    if (!row.mac_download_url) platforms.add('mac');
-  }
 
   return ['windows', 'mac', 'web'].filter((platform) => platforms.has(platform));
 };

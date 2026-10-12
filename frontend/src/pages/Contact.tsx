@@ -35,7 +35,7 @@ export default function Contact() {
             Questions, feedback, or a tool idea — send it over and we'll get back to you.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-4 bg-tile-blue px-6 py-8">
+          <form onSubmit={handleSubmit} className="bracket-card mt-10 flex flex-col gap-4 bg-tile-teal px-6 py-8">
             <div>
               <label className="block text-sm font-medium text-ink/80">Name</label>
               <input

@@ -52,7 +52,7 @@ export default function AuthConfirm() {
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
       <main className="flex flex-1 items-center justify-center px-6 py-16">
-        <div className="w-full max-w-sm">
+        <div className="bracket-card w-full max-w-sm bg-tile-purple px-6 py-8">
           <h1 className="font-display text-2xl font-semibold text-ink">Email verification</h1>
           <p className={`mt-4 text-sm ${ok ? 'text-teal' : 'text-ink/70'}`}>{message}</p>
           {ok ? (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { categoryForSlug, categoryVars } from '../lib/categories'
 
 const choices = [15, 25, 45]
 
@@ -38,8 +39,10 @@ export default function FocusTimer() {
     setRunning(true)
   }
 
+  const theme = categoryForSlug('focus-timer')
+
   return (
-    <div className="rounded-[13px] border border-line bg-canvas p-6">
+    <div className="category-surface rounded-[13px] border border-line p-6" style={categoryVars('focus-timer')}>
       <h2 className="font-display text-lg font-semibold text-ink">Make a little space to focus.</h2>
       <div className="mt-4 flex justify-center gap-2">
         {choices.map((value) => (
@@ -47,26 +50,23 @@ export default function FocusTimer() {
             key={value}
             type="button"
             onClick={() => pick(value)}
-            className={
-              minutes === value
-                ? 'rounded-md border border-blue-pale bg-tile-blue px-3 py-2 text-xs font-semibold text-blueprint'
-                : 'rounded-md border border-blue-line bg-paper px-3 py-2 text-xs font-semibold text-muted'
-            }
+            className="rounded-md border bg-paper px-3 py-2 text-xs font-semibold"
+            style={minutes === value && theme ? { borderColor: theme.primary, color: theme.primary } : { borderColor: 'var(--color-line)', color: 'var(--color-muted)' }}
           >
             {value} min
           </button>
         ))}
       </div>
-      <p className="mt-4 text-center font-display text-6xl font-semibold tracking-tight text-blue">{label}</p>
+      <p className="mt-4 text-center font-display text-6xl font-semibold tracking-tight" style={{ color: theme?.primary }}>{label}</p>
       <p className="mt-2 text-center text-sm text-muted">{caption}</p>
-      <div className="mt-5 flex justify-center gap-3">
-        <button type="button" onClick={toggle} className="rounded-[9px] bg-blue px-4 py-2 text-sm font-medium text-white transition hover:bg-blueprint">
+      <div className="mt-4 flex justify-center gap-2">
+        <button type="button" onClick={toggle} className="bg-blue px-4 py-2 text-sm font-medium text-paper transition hover:bg-blueprint">
           {running ? 'Pause' : remaining === 0 ? 'Start again' : 'Start focus'}
         </button>
         <button
           type="button"
           onClick={() => pick(minutes)}
-          className="rounded-[9px] border border-blue-line bg-blue-soft px-4 py-2 text-sm font-medium text-blue-text transition hover:bg-tile-blue"
+          className="border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-canvas"
         >
           Reset
         </button>

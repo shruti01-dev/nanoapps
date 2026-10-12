@@ -55,7 +55,7 @@ export default function ResetPassword() {
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
       <main className="flex flex-1 items-center justify-center px-6 py-16">
-        <div className="w-full max-w-sm bg-tile-pink px-6 py-8">
+        <div className="bracket-card w-full max-w-sm bg-tile-pink px-6 py-8">
           <h1 className="font-display text-2xl font-semibold text-ink">Set a new password</h1>
 
           <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">

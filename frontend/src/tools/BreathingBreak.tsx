@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { categoryForSlug, categoryVars } from '../lib/categories'
 
 function phaseAt(elapsed: number) {
   const second = elapsed % 14
@@ -22,10 +23,10 @@ export default function BreathingBreak() {
   const scale = phase.phase === 'out' ? 'scale-100' : running ? 'scale-110' : 'scale-100'
 
   return (
-    <div className="rounded-[13px] border border-line bg-tile-pink p-6 text-center">
+    <div className="category-surface rounded-[13px] border border-line p-6 text-center" style={categoryVars('breathing-break')}>
       <h2 className="font-display text-lg font-semibold text-ink">A moment for yourself.</h2>
       <p className="mt-2 text-sm text-muted">In for 4 · hold for 4 · out for 6</p>
-      <div className={`mx-auto mt-6 flex h-36 w-36 flex-col items-center justify-center rounded-full border-[12px] border-white bg-tile-pink text-tile-pink-ink transition-transform duration-1000 ${scale}`}>
+      <div className={`mx-auto mt-6 flex h-36 w-36 flex-col items-center justify-center rounded-full border-[12px] border-white bg-paper transition-transform duration-1000 ${scale}`} style={{ color: categoryForSlug('breathing-break')?.primary }}>
         <span className="text-sm">{running ? phase.label : 'Ready?'}</span>
         <strong className="font-display text-3xl">{running ? Math.ceil(phase.remaining) : '…'}</strong>
       </div>

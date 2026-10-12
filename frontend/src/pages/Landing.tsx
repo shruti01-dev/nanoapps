@@ -8,9 +8,9 @@ import { getProducts } from '../api/products'
 import type { CatalogProduct } from '../api/types'
 
 const steps = [
-  { number: '1', title: 'Create your account', description: 'Register with your email and verify it in one click.', fill: 'bg-tile-orange' },
-  { number: '2', title: 'Buy or subscribe', description: 'Pick a one-time purchase or a monthly/yearly plan — pay by UPI, card, or net banking.', fill: 'bg-tile-green' },
-  { number: '3', title: 'Use it from your dashboard', description: 'Launch web tools instantly, or download desktop software with your license attached.', fill: 'bg-tile-pink' },
+  { number: '1', title: 'Create your account', description: 'Register with your email and verify it in one click.', fill: 'bg-tile-teal' },
+  { number: '2', title: 'Buy or subscribe', description: 'Pick a one-time purchase or a monthly/yearly plan — pay by UPI, card, or net banking.', fill: 'bg-tile-purple' },
+  { number: '3', title: 'Use it from your dashboard', description: 'Launch web tools instantly, or download desktop software with your license attached.', fill: 'bg-tile-coral' },
 ]
 
 export default function Landing() {
@@ -102,7 +102,7 @@ export default function Landing() {
               For web tools you use regularly. Cancel anytime — access ends at the end of your billing period.
             </p>
           </div>
-          <div className="bracket-card bg-tile-green p-8">
+          <div className="bracket-card bg-tile-coral p-8">
             <span className="text-xs font-medium text-amber">One-time purchase</span>
             <h3 className="mt-2 font-display text-xl font-semibold text-ink">Desktop software</h3>
             <p className="mt-3 text-sm leading-relaxed text-ink/70">

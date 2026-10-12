@@ -5,6 +5,7 @@ import Footer from '../components/Footer'
 import { useAuth } from '../context/AuthContext'
 import { getDownloadUrl, getMyProducts } from '../api/products'
 import { cancelSubscription, getMyOrders } from '../api/orders'
+import { categoryForSlug, categoryVars } from '../lib/categories'
 import type { OrderRecord, Purchase } from '../api/types'
 import { formatInr } from '../lib/format'
 
@@ -66,7 +67,7 @@ export default function Dashboard() {
             <h2 className="font-display text-lg font-semibold text-ink">Your tools</h2>
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
             {purchases.length === 0 && (
-              <div className="mt-6 bracket-card bg-tile-blue p-8 text-center">
+              <div className="bracket-card mt-6 bg-tile-blue p-8 text-center">
                 <p className="text-sm text-ink/60">
                   You have not bought anything yet. Browse{' '}
                   <Link to="/tools" className="font-medium text-teal hover:underline">tools</Link>{' '}
@@ -138,12 +139,12 @@ function PurchaseCard({
   const toolUrl = purchase.type === 'desktop' ? `/software/${purchase.slug}` : `/tools/${purchase.slug}`
   const when = purchase.created_at ? new Date(purchase.created_at).toLocaleDateString() : null
   const canCancel = purchase.subscription_id && !purchase.cancel_at_period_end
-  const fills = ['bg-tile-orange', 'bg-tile-green', 'bg-tile-pink', 'bg-tile-blue']
-  const fill = fills[Math.abs(purchase.id) % fills.length]
+  const category = categoryForSlug(purchase.slug)
 
   return (
-    <div className={`bracket-card p-6 ${fill}`}>
-      <h3 className="font-display text-base font-semibold text-ink">{purchase.name}</h3>
+    <div className="category-surface bracket-card p-6" style={categoryVars(purchase.slug)}>
+      {category && <p className="text-xs font-medium" style={{ color: category.primary }}>{category.name}</p>}
+      <h3 className="mt-1 font-display text-base font-semibold text-ink">{purchase.name}</h3>
       {when && <p className="mt-1 text-xs text-ink/50">Purchased {when}</p>}
       {purchase.license_key && (
         <p className="mt-2 text-xs text-ink/70">License {purchase.license_key}</p>

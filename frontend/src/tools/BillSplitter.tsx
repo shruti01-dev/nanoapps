@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { categoryVars } from '../lib/categories'
 
 const money = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -26,7 +27,7 @@ export default function BillSplitter() {
   )
 
   return (
-    <div className="rounded-[13px] border border-line bg-tile-orange p-6">
+    <div className="category-surface rounded-[13px] border border-line p-6" style={categoryVars('bill-splitter')}>
       <h2 className="font-display text-lg font-semibold text-ink">Good company. Simple maths.</h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-semibold text-muted sm:col-span-2">
@@ -43,7 +44,7 @@ export default function BillSplitter() {
         </label>
       </div>
       {result ? (
-        <div className="mt-4 rounded-[9px] bg-tile-blue px-4 py-3">
+        <div className="mt-4 rounded-[9px] bg-paper px-4 py-3">
           <p className="text-xs text-tile-blue-ink">Each person pays</p>
           <p className="font-display text-3xl font-semibold text-blueprint">{money.format(result.each)}</p>
           <p className="mt-1 text-xs text-muted">Total including tip: {money.format(result.total)}</p>

@@ -6,7 +6,7 @@ export default function Footer() {
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           <div>
-            <Logo className="text-paper" />
+            <Logo onDark />
             <p className="mt-2 text-sm text-paper/60">
               Small tools for serious work.
             </p>

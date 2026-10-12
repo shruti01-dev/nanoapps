@@ -387,7 +387,7 @@ export default function Admin() {
 
           <div className="mx-auto mt-12 max-w-6xl">
             <h2 className="font-display text-lg font-semibold text-ink">Recent orders</h2>
-            <div className="mt-4 overflow-x-auto border border-line bg-tile-green">
+            <div className="mt-4 overflow-x-auto border border-line bg-tile-purple">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-line text-ink/60">
                   <tr>
@@ -413,7 +413,7 @@ export default function Admin() {
 
           <div className="mx-auto mt-12 max-w-6xl">
             <h2 className="font-display text-lg font-semibold text-ink">Users</h2>
-            <div className="mt-4 overflow-x-auto border border-line bg-tile-pink">
+            <div className="mt-4 overflow-x-auto border border-line bg-tile-teal">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-line text-ink/60">
                   <tr>

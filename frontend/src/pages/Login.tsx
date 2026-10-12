@@ -34,7 +34,7 @@ export default function Login() {
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
       <main className="flex flex-1 items-center justify-center px-6 py-16">
-        <div className="w-full max-w-sm bg-tile-blue px-6 py-8">
+        <div className="bracket-card w-full max-w-sm bg-tile-blue px-6 py-8">
           <h1 className="font-display text-2xl font-semibold text-ink">Log in</h1>
           <p className="mt-2 text-sm text-ink/60">
             Access your dashboard, purchases, and downloads.
