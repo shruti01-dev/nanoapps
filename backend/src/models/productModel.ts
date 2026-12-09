@@ -22,6 +22,10 @@ export const createProductsTable = async () => {
   await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS features TEXT`);
   await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS razorpay_plan_id VARCHAR(100)`);
   await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS billing_period VARCHAR(20) DEFAULT 'monthly'`);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS products_active_type_created_idx
+     ON products (is_active, type, created_at DESC)`
+  );
 };
 
 export const createProductFilesTable = async () => {
@@ -36,6 +40,10 @@ export const createProductFilesTable = async () => {
     );
   `);
   await pool.query(`ALTER TABLE product_files ALTER COLUMN storage_path TYPE TEXT`);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS product_files_product_platform_idx
+     ON product_files (product_id, platform, uploaded_at DESC)`
+  );
 };
 
 export type ProductInput = {
@@ -64,27 +72,57 @@ export const getAllProducts = async (type?: string, includeInactive = false) => 
   }
   const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
   const result = await pool.query(
-    `SELECT * FROM products ${where} ORDER BY created_at DESC`,
+    `SELECT id, name, slug, description, tagline, features, type, price, pricing_model,
+            billing_period, is_free, is_active, free_download_url, windows_download_url,
+            mac_download_url, razorpay_plan_id, created_at
+     FROM products ${where} ORDER BY created_at DESC`,
     params
   );
   return result.rows;
 };
 
-export const getProductPlatforms = async (productId: number) => {
-  const [files, product] = await Promise.all([
-    pool.query('SELECT DISTINCT platform FROM product_files WHERE product_id = $1', [productId]),
-    pool.query(
-      'SELECT windows_download_url, mac_download_url, free_download_url FROM products WHERE id = $1',
-      [productId]
-    ),
-  ]);
+type PlatformSource = {
+  windows_download_url?: string | null;
+  mac_download_url?: string | null;
+  free_download_url?: string | null;
+};
 
-  const platforms = new Set(files.rows.map((row) => row.platform as string));
-  const row = product.rows[0];
+export const platformsFrom = (row: PlatformSource | undefined, filePlatforms: Iterable<string>) => {
+  const platforms = new Set(filePlatforms);
   if (row?.windows_download_url || row?.free_download_url) platforms.add('windows');
   if (row?.mac_download_url) platforms.add('mac');
-
   return ['windows', 'mac', 'web'].filter((platform) => platforms.has(platform));
+};
+
+export const getFilePlatformMap = async (productIds?: number[]) => {
+  const result = productIds
+    ? await pool.query(
+        'SELECT DISTINCT product_id, platform FROM product_files WHERE product_id = ANY($1::int[])',
+        [productIds]
+      )
+    : await pool.query('SELECT DISTINCT product_id, platform FROM product_files');
+  const map = new Map<number, string[]>();
+  for (const row of result.rows) {
+    const id = Number(row.product_id);
+    const list = map.get(id);
+    if (list) list.push(row.platform);
+    else map.set(id, [row.platform]);
+  }
+  return map;
+};
+
+export const getProductPlatforms = async (productId: number, known?: PlatformSource) => {
+  const files = await pool.query(
+    'SELECT DISTINCT platform FROM product_files WHERE product_id = $1',
+    [productId]
+  );
+  const row = known ?? (
+    await pool.query(
+      'SELECT windows_download_url, mac_download_url, free_download_url FROM products WHERE id = $1',
+      [productId]
+    )
+  ).rows[0];
+  return platformsFrom(row, files.rows.map((item) => item.platform as string));
 };
 
 export const createProduct = async (data: ProductInput) => {
@@ -175,7 +213,17 @@ export const deleteProductById = async (productId: number) => {
 };
 
 export const getProductBySlug = async (slug: string) => {
-  const result = await pool.query('SELECT * FROM products WHERE slug = $1', [slug]);
+  const result = await pool.query(
+    `SELECT id, name, slug, description, tagline, features, type, price, pricing_model,
+            billing_period, is_free, is_active, free_download_url, windows_download_url,
+            mac_download_url, razorpay_plan_id,
+            COALESCE(
+              (SELECT array_agg(DISTINCT platform) FROM product_files WHERE product_id = products.id),
+              ARRAY[]::varchar[]
+            ) AS file_platforms
+     FROM products WHERE slug = $1`,
+    [slug]
+  );
   return result.rows[0];
 };
 

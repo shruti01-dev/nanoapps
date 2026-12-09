@@ -6,6 +6,9 @@ dotenv.config();
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }, // required for Neon
+  max: 10,
+  idleTimeoutMillis: 30_000,
+  keepAlive: true,
 });
 
 pool.on('connect', () => {

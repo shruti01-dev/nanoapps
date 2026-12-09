@@ -42,9 +42,9 @@ export default function FocusTimer() {
   const theme = categoryForSlug('focus-timer')
 
   return (
-    <div className="category-surface rounded-[13px] border border-line p-6" style={categoryVars('focus-timer')}>
+    <div className="category-surface min-w-0 rounded-[13px] border border-line p-4 min-[480px]:p-6" style={categoryVars('focus-timer')}>
       <h2 className="font-display text-lg font-semibold text-ink">Make a little space to focus.</h2>
-      <div className="mt-4 flex justify-center gap-2">
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
         {choices.map((value) => (
           <button
             key={value}
@@ -57,9 +57,9 @@ export default function FocusTimer() {
           </button>
         ))}
       </div>
-      <p className="mt-4 text-center font-display text-6xl font-semibold tracking-tight" style={{ color: theme?.primary }}>{label}</p>
+      <p className="mt-4 text-center font-display text-5xl font-semibold tracking-tight min-[400px]:text-6xl" style={{ color: theme?.primary }}>{label}</p>
       <p className="mt-2 text-center text-sm text-muted">{caption}</p>
-      <div className="mt-4 flex justify-center gap-2">
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={toggle} className="bg-blue px-4 py-2 text-sm font-medium text-paper transition hover:bg-blueprint">
           {running ? 'Pause' : remaining === 0 ? 'Start again' : 'Start focus'}
         </button>

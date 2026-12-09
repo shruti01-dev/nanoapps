@@ -38,6 +38,14 @@ export const createOrdersTable = async () => {
       UNIQUE (user_id, product_id)
     );
   `);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS orders_user_product_status_idx
+     ON orders (user_id, product_id, status)`
+  );
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS subscriptions_user_product_created_idx
+     ON subscriptions (user_id, product_id, created_at DESC)`
+  );
 };
 
 export const createOrder = async (data: {
@@ -120,12 +128,19 @@ export const userHasActiveSubscription = async (userId: number, productId: numbe
   return result.rows.length > 0;
 };
 
-export const userHasAccess = async (userId: number, productId: number) => {
-  const product = await getProductById(productId);
+export const userHasAccess = async (
+  userId: number,
+  productId: number,
+  known?: { is_active?: boolean; is_free?: boolean }
+) => {
+  const product = known ?? (await getProductById(productId));
   if (!product || !product.is_active) return false;
   if (product.is_free) return true;
-  if (await userOwnsProduct(userId, productId)) return true;
-  return userHasActiveSubscription(userId, productId);
+  const [owns, subscribed] = await Promise.all([
+    userOwnsProduct(userId, productId),
+    userHasActiveSubscription(userId, productId),
+  ]);
+  return owns || subscribed;
 };
 
 export const getUserOrders = async (userId: number) => {
@@ -236,6 +251,7 @@ export const createLicense = async (userId: number, productId: number, licenseKe
 export const getUserPurchases = async (userId: number) => {
   const result = await pool.query(
     `SELECT p.id, p.name, p.slug, p.type, p.pricing_model, p.price,
+            p.windows_download_url, p.mac_download_url, p.free_download_url,
             o.created_at AS purchased_at,
             l.license_key,
             s.id AS subscription_id,

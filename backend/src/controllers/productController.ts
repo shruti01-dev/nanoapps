@@ -8,8 +8,10 @@ import {
   getAllProducts,
   getLatestProductFile,
   getProductById,
+  getFilePlatformMap,
   getProductBySlug,
   getProductPlatforms,
+  platformsFrom,
   updateProduct as saveProduct,
 } from '../models/productModel';
 import { createOrder, getLicense, getUserPurchases, userHasAccess, userOwnsProduct } from '../models/orderModel';
@@ -76,13 +78,18 @@ const readOptionalUrl = (body: any, existing: any, key: string) => {
   return value || null;
 };
 
-const withPlatforms = async (rows: any[], asAdmin: boolean) =>
-  Promise.all(
-    rows.map(async (row) => {
-      const platforms = await getProductPlatforms(row.id);
-      return asAdmin ? toAdminProduct(row, platforms) : toPublicProduct(row, platforms);
-    })
-  );
+const CATALOG_TTL_MS = 60_000;
+const catalogCache = new Map<string, { at: number; body: unknown }>();
+
+const invalidateCatalogCache = () => {
+  catalogCache.clear();
+};
+
+const presentProducts = (rows: any[], filePlatforms: Map<number, string[]>, asAdmin: boolean) =>
+  rows.map((row) => {
+    const platforms = platformsFrom(row, filePlatforms.get(Number(row.id)) || []);
+    return asAdmin ? toAdminProduct(row, platforms) : toPublicProduct(row, platforms);
+  });
 
 const readProductInput = (body: any, existing?: any): { error?: string; value?: ProductInput } => {
   const name = String(body.name ?? existing?.name ?? '').trim();
@@ -154,8 +161,24 @@ export const listProducts = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ message: 'Type must be web or desktop' });
     }
     const includeInactive = req.query.all === 'true' && req.user?.role === 'admin';
-    const rows = await getAllProducts(type, includeInactive);
-    res.json(await withPlatforms(rows, includeInactive));
+    const cacheKey = type || 'all';
+    if (!includeInactive) {
+      const hit = catalogCache.get(cacheKey);
+      if (hit && Date.now() - hit.at < CATALOG_TTL_MS) {
+        res.setHeader('Server-Timing', 'catalog;dur=0');
+        return res.json(hit.body);
+      }
+    }
+
+    const started = Date.now();
+    const [rows, filePlatforms] = await Promise.all([
+      getAllProducts(type, includeInactive),
+      getFilePlatformMap(),
+    ]);
+    const body = presentProducts(rows, filePlatforms, includeInactive);
+    if (!includeInactive) catalogCache.set(cacheKey, { at: Date.now(), body });
+    res.setHeader('Server-Timing', `db;dur=${Date.now() - started}`);
+    res.json(body);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -163,20 +186,33 @@ export const listProducts = async (req: AuthRequest, res: Response) => {
 
 export const getProduct = async (req: AuthRequest, res: Response) => {
   try {
-    const product = await getProductBySlug(req.params.slug);
+    const slug = req.params.slug;
+    const detailKey = `slug:${slug}`;
+    if (!req.user) {
+      const hit = catalogCache.get(detailKey);
+      if (hit && Date.now() - hit.at < CATALOG_TTL_MS) {
+        res.setHeader('Server-Timing', 'catalog;dur=0');
+        return res.json(hit.body);
+      }
+    }
+
+    const started = Date.now();
+    const product = await getProductBySlug(slug);
     if (!product || (!product.is_active && req.user?.role !== 'admin')) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    const platforms = await getProductPlatforms(product.id);
-    const hasAccess = req.user ? await userHasAccess(req.user.id, product.id) : false;
+    const platforms = platformsFrom(product, product.file_platforms || []);
+    const hasAccess = req.user ? await userHasAccess(req.user.id, product.id, product) : false;
     const license = hasAccess && req.user ? await getLicense(req.user.id, product.id) : null;
-
-    res.json({
+    const body = {
       product: req.user?.role === 'admin' ? toAdminProduct(product, platforms) : toPublicProduct(product, platforms),
       hasAccess,
       licenseKey: license?.license_key || null,
-    });
+    };
+    if (!req.user) catalogCache.set(detailKey, { at: Date.now(), body });
+    res.setHeader('Server-Timing', `db;dur=${Date.now() - started}`);
+    res.json(body);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -187,7 +223,8 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
     const parsed = readProductInput(req.body);
     if (!parsed.value) return res.status(400).json({ message: parsed.error });
     const product = await insertProduct(parsed.value);
-    const platforms = await getProductPlatforms(product.id);
+    invalidateCatalogCache();
+    const platforms = await getProductPlatforms(product.id, product);
     res.status(201).json(toAdminProduct(product, platforms));
   } catch (error: any) {
     if (duplicateSlug(error)) return res.status(400).json({ message: 'A product with that slug already exists' });
@@ -205,7 +242,8 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
     if (!parsed.value) return res.status(400).json({ message: parsed.error });
     const isActive = req.body.is_active === undefined ? Boolean(existing.is_active) : Boolean(req.body.is_active);
     const product = await saveProduct(productId, { ...parsed.value, is_active: isActive });
-    const platforms = await getProductPlatforms(product.id);
+    invalidateCatalogCache();
+    const platforms = await getProductPlatforms(product.id, product);
     res.json(toAdminProduct(product, platforms));
   } catch (error: any) {
     if (duplicateSlug(error)) return res.status(400).json({ message: 'A product with that slug already exists' });
@@ -220,6 +258,7 @@ export const deleteProduct = async (req: AuthRequest, res: Response) => {
 
     const deleted = await deleteProductById(productId);
     if (!deleted) return res.status(404).json({ message: 'Product not found' });
+    invalidateCatalogCache();
 
     res.json({ message: `${deleted.name} deleted.`, id: deleted.id });
   } catch (error: any) {
@@ -272,6 +311,7 @@ export const uploadProductFile = async (req: AuthRequest, res: Response) => {
       }));
     }
 
+    invalidateCatalogCache();
     res.status(201).json(saved);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -287,7 +327,7 @@ export const getDownloadUrl = async (req: AuthRequest, res: Response) => {
     const product = await getProductById(productId);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
-    const owns = product.is_free || (await userHasAccess(userId, productId));
+    const owns = product.is_free || (await userHasAccess(userId, productId, product));
     if (!owns) return res.status(403).json({ message: 'You have not purchased this product' });
 
     if (platform !== 'windows' && platform !== 'mac' && platform !== 'web') {
@@ -347,24 +387,25 @@ export const grantAccess = async (req: AuthRequest, res: Response) => {
 
 export const getMyProducts = async (req: AuthRequest, res: Response) => {
   try {
-    const rows = await getUserPurchases(req.user!.id);
-    const purchases = await Promise.all(
-      rows.map(async (row) => ({
-        id: row.id,
-        name: row.name,
-        slug: row.slug,
-        type: row.type,
-        pricing_model: row.pricing_model,
-        price: Number(row.price),
-        platforms: await getProductPlatforms(row.id),
-        created_at: row.purchased_at,
-        license_key: row.license_key,
-        subscription_id: row.subscription_id,
-        subscription_status: row.subscription_status,
-        current_period_end: row.current_period_end,
-        cancel_at_period_end: Boolean(row.cancel_at_period_end),
-      }))
-    );
+    const [rows, filePlatforms] = await Promise.all([
+      getUserPurchases(req.user!.id),
+      getFilePlatformMap(),
+    ]);
+    const purchases = rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      type: row.type,
+      pricing_model: row.pricing_model,
+      price: Number(row.price),
+      platforms: platformsFrom(row, filePlatforms.get(Number(row.id)) || []),
+      created_at: row.purchased_at,
+      license_key: row.license_key,
+      subscription_id: row.subscription_id,
+      subscription_status: row.subscription_status,
+      current_period_end: row.current_period_end,
+      cancel_at_period_end: Boolean(row.cancel_at_period_end),
+    }));
     res.json(purchases);
   } catch (error: any) {
     res.status(500).json({ message: error.message });

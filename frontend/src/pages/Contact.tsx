@@ -28,14 +28,14 @@ export default function Contact() {
   return (
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
-      <main className="flex-1 px-6 py-16">
+      <main className="flex-1 px-4 py-12 min-[480px]:px-6 min-[480px]:py-16">
         <div className="mx-auto max-w-lg">
           <h1 className="font-display text-3xl font-semibold text-ink">Get in touch</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink/70">
             Questions, feedback, or a tool idea — send it over and we'll get back to you.
           </p>
 
-          <form onSubmit={handleSubmit} className="bracket-card mt-10 flex flex-col gap-4 bg-tile-teal px-6 py-8">
+          <form onSubmit={handleSubmit} className="bracket-card mt-10 flex flex-col gap-4 bg-tile-teal px-4 py-6 min-[480px]:px-6 min-[480px]:py-8">
             <div>
               <label className="block text-sm font-medium text-ink/80">Name</label>
               <input

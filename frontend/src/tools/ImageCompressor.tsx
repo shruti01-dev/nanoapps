@@ -31,7 +31,7 @@ export default function ImageCompressor() {
   }
 
   return (
-    <div className="category-surface bracket-card p-6" style={categoryVars('image-compressor')}>
+    <div className="category-surface bracket-card min-w-0 p-4 min-[480px]:p-6" style={categoryVars('image-compressor')}>
       <h2 className="font-display text-lg font-semibold text-ink">Image compressor</h2>
       <p className="mt-2 text-sm text-ink/60">Shrink a JPEG or PNG. The result downloads as a JPEG.</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
