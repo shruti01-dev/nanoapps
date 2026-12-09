@@ -26,7 +26,7 @@ export default function DataCleaner() {
   }
 
   return (
-    <div className="category-surface bracket-card p-6" style={categoryVars('data-cleaner')}>
+    <div className="category-surface bracket-card min-w-0 p-4 min-[480px]:p-6" style={categoryVars('data-cleaner')}>
       <h2 className="font-display text-lg font-semibold text-ink">Data cleaner</h2>
       <p className="mt-2 text-sm text-ink/60">
         Trim cells, drop empty rows, and remove duplicate rows from a CSV.

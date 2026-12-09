@@ -6,14 +6,14 @@ export default function About() {
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
       <main className="flex-1">
-        <section className="grid-dots border-b border-line px-6 py-20">
+        <section className="grid-dots border-b border-line px-4 py-14 min-[480px]:px-6 min-[480px]:py-20">
           <div className="mx-auto max-w-2xl">
-            <h1 className="font-display text-3xl font-semibold text-ink">Small tools, built with intent</h1>
+            <h1 className="font-display text-3xl font-semibold break-words text-ink">Small tools, built with intent</h1>
             <p className="mt-5 text-base leading-relaxed text-ink/70">nanoapps started from a simple frustration: most software tries to do everything, and ends up doing nothing particularly well. We build the opposite - small, focused tools that solve one problem properly, and get out of your way.</p>
           </div>
         </section>
 
-        <section className="px-6 py-16">
+        <section className="px-4 py-12 min-[480px]:px-6 min-[480px]:py-16">
           <div className="mx-auto max-w-2xl">
             <h2 className="font-display text-xl font-semibold text-ink">What we believe</h2>
             <div className="mt-6 flex flex-col gap-4 text-sm leading-relaxed text-ink/80">
@@ -24,7 +24,7 @@ export default function About() {
           </div>
         </section>
 
-        <section className="border-t border-line px-6 py-16">
+        <section className="border-t border-line px-4 py-12 min-[480px]:px-6 min-[480px]:py-16">
           <div className="mx-auto max-w-2xl">
             <h2 className="font-display text-xl font-semibold text-ink">Where we are headed</h2>
             <p className="mt-6 text-sm leading-relaxed text-ink/80">nanoapps is early - a small, growing catalog of tools built by people who use them daily. If there is a small, focused tool you wish existed, we would like to hear about it.</p>

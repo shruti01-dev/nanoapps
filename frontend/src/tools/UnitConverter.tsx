@@ -53,7 +53,7 @@ export default function UnitConverter() {
   }
 
   return (
-    <div className="category-surface rounded-[13px] border border-line p-6" style={categoryVars('unit-converter')}>
+    <div className="category-surface min-w-0 rounded-[13px] border border-line p-4 min-[480px]:p-6" style={categoryVars('unit-converter')}>
       <h2 className="font-display text-lg font-semibold text-ink">A different unit. The same amount.</h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-semibold text-muted sm:col-span-2">
@@ -90,7 +90,7 @@ export default function UnitConverter() {
       ) : (
         <div className="mt-4 rounded-[9px] bg-paper px-4 py-3">
           <p className="text-xs text-tile-blue-ink">Converted value</p>
-          <p className="font-display text-3xl font-semibold text-blueprint">{format.format(result)}</p>
+          <p className="font-display text-3xl font-semibold break-words text-blueprint">{format.format(result)}</p>
           <p className="mt-1 text-xs text-muted">{units[to as keyof typeof units]}</p>
         </div>
       )}

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import { useAuth } from '../context/AuthContext'
-import { getDownloadUrl, getMyProducts } from '../api/products'
+import { getDownloadUrl } from '../api/products'
+import { invalidatePurchases, loadPurchases, peekPurchases } from '../lib/catalog'
 import { cancelSubscription, getMyOrders } from '../api/orders'
 import { categoryForSlug, categoryVars } from '../lib/categories'
 import type { OrderRecord, Purchase } from '../api/types'
@@ -11,17 +12,25 @@ import { formatInr } from '../lib/format'
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const [purchases, setPurchases] = useState<Purchase[]>([])
+  const [purchases, setPurchases] = useState<Purchase[]>(() => peekPurchases() ?? [])
   const [orders, setOrders] = useState<OrderRecord[]>([])
+  const [purchasesLoading, setPurchasesLoading] = useState(() => peekPurchases() === null)
+  const [ordersLoading, setOrdersLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const load = () => {
-    getMyProducts().then(({ data }) => setPurchases(data)).catch(() => {})
-    getMyOrders().then(({ data }) => setOrders(data)).catch(() => {})
+  const loadPurchased = (force = false) => {
+    loadPurchases(force)
+      .then((rows) => setPurchases(rows))
+      .catch(() => setError('Could not load your tools.'))
+      .finally(() => setPurchasesLoading(false))
   }
 
   useEffect(() => {
-    load()
+    loadPurchased()
+    getMyOrders()
+      .then(({ data }) => setOrders(data))
+      .catch(() => {})
+      .finally(() => setOrdersLoading(false))
   }, [])
 
   const handleDownload = async (productId: number, platform: string) => {
@@ -43,7 +52,8 @@ export default function Dashboard() {
     setError('')
     try {
       await cancelSubscription(subscriptionId)
-      load()
+      invalidatePurchases()
+      loadPurchased(true)
     } catch (err: any) {
       setError(err.response?.data?.message || 'Could not cancel that subscription.')
     }
@@ -55,19 +65,32 @@ export default function Dashboard() {
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
       <main className="flex-1">
-        <section className="border-b border-line px-6 py-12">
+        <section className="border-b border-line px-4 py-12 min-[480px]:px-6 min-[480px]:py-16">
           <div className="mx-auto max-w-6xl">
-            <h1 className="font-display text-2xl font-semibold text-ink">Welcome back, {firstName}</h1>
+            <h1 className="font-display text-2xl font-semibold break-words text-ink">Welcome back, {firstName}</h1>
             <p className="mt-2 text-sm text-ink/60">Your purchases, downloads, and billing, all in one place.</p>
           </div>
         </section>
 
-        <section className="px-6 py-12">
+        <section className="min-w-0 px-4 py-10 min-[480px]:px-6 min-[480px]:py-12">
           <div className="mx-auto max-w-6xl">
             <h2 className="font-display text-lg font-semibold text-ink">Your tools</h2>
-            {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-            {purchases.length === 0 && (
-              <div className="bracket-card mt-6 bg-tile-blue p-8 text-center">
+            {error && (
+              <p className="mt-3 text-sm text-red-600">
+                {error}{' '}
+                <button type="button" className="font-medium text-teal underline" onClick={() => loadPurchased(true)}>
+                  Try again
+                </button>
+              </p>
+            )}
+            {purchasesLoading && (
+              <div className="mt-6 grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
+                <PurchaseSkeleton />
+                <PurchaseSkeleton />
+              </div>
+            )}
+            {!purchasesLoading && !error && purchases.length === 0 && (
+              <div className="bracket-card mt-6 bg-tile-blue p-6 text-center min-[480px]:p-8">
                 <p className="text-sm text-ink/60">
                   You have not bought anything yet. Browse{' '}
                   <Link to="/tools" className="font-medium text-teal hover:underline">tools</Link>{' '}
@@ -77,8 +100,8 @@ export default function Dashboard() {
                 </p>
               </div>
             )}
-            {purchases.length > 0 && (
-              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {!purchasesLoading && purchases.length > 0 && (
+              <div className="mt-6 grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
                 {purchases.map((purchase) => (
                   <PurchaseCard
                     key={purchase.id}
@@ -91,10 +114,10 @@ export default function Dashboard() {
             )}
 
             <h2 className="mt-14 font-display text-lg font-semibold text-ink">Billing</h2>
-            {orders.length === 0 ? (
+            {ordersLoading ? null : orders.length === 0 ? (
               <p className="mt-4 text-sm text-ink/60">No payments yet.</p>
             ) : (
-              <div className="mt-4 overflow-x-auto border border-line bg-canvas">
+              <div className="mt-4 max-w-full overflow-x-auto border border-line bg-canvas">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-line text-ink/60">
                     <tr>
@@ -112,7 +135,7 @@ export default function Dashboard() {
                         <td className="px-4 py-3 text-ink/70">{formatInr(order.amount)}</td>
                         <td className="px-4 py-3 text-ink/70">{order.status}</td>
                         <td className="px-4 py-3 text-ink/70">{new Date(order.created_at).toLocaleDateString()}</td>
-                        <td className="px-4 py-3 text-ink/50">{order.razorpay_payment_id || '—'}</td>
+                        <td className="px-4 py-3 break-all text-ink/50">{order.razorpay_payment_id || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -123,6 +146,16 @@ export default function Dashboard() {
         </section>
       </main>
       <Footer />
+    </div>
+  )
+}
+
+function PurchaseSkeleton() {
+  return (
+    <div className="bracket-card bg-canvas p-6" aria-hidden="true">
+      <span className="block h-3 w-24 animate-pulse bg-line" />
+      <span className="mt-2 block h-5 w-1/2 animate-pulse bg-line" />
+      <span className="mt-4 block h-8 w-28 animate-pulse bg-line" />
     </div>
   )
 }
@@ -147,7 +180,7 @@ function PurchaseCard({
       <h3 className="mt-1 font-display text-base font-semibold text-ink">{purchase.name}</h3>
       {when && <p className="mt-1 text-xs text-ink/50">Purchased {when}</p>}
       {purchase.license_key && (
-        <p className="mt-2 text-xs text-ink/70">License {purchase.license_key}</p>
+        <p className="mt-2 break-all text-xs text-ink/70">License {purchase.license_key}</p>
       )}
       {purchase.current_period_end && (
         <p className="mt-2 text-xs text-ink/50">

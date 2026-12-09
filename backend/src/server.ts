@@ -23,12 +23,16 @@ const origins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean);
 
+const productionHosts = new Set(['nanoapps.in', 'www.nanoapps.in']);
+
 const isAllowedOrigin = (origin: string) => {
   const normalized = origin.replace(/\/$/, '');
   if (origins.includes(normalized)) return true;
   try {
     const url = new URL(normalized);
-    return url.protocol === 'https:' && url.hostname.endsWith('.vercel.app') && url.hostname.startsWith('nanoapps');
+    if (url.protocol !== 'https:') return false;
+    if (productionHosts.has(url.hostname)) return true;
+    return url.hostname.endsWith('.vercel.app') && url.hostname.startsWith('nanoapps');
   } catch {
     return false;
   }
@@ -42,7 +46,10 @@ app.use(
         callback(null, true);
         return;
       }
-      if (process.env.NODE_ENV !== 'production' && /^https?:\/\/localhost:\d+$/.test(origin)) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+      ) {
         callback(null, true);
         return;
       }

@@ -28,8 +28,8 @@ export default function ForgotPassword() {
   return (
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
-      <main className="flex flex-1 items-center justify-center px-6 py-16">
-        <div className="bracket-card w-full max-w-sm bg-tile-orange px-6 py-8">
+      <main className="flex flex-1 items-center justify-center px-4 py-12 min-[480px]:px-6 min-[480px]:py-16">
+        <div className="bracket-card w-full max-w-sm bg-tile-orange px-4 py-6 min-[480px]:px-6 min-[480px]:py-8">
           <h1 className="font-display text-2xl font-semibold text-ink">Reset your password</h1>
           <p className="mt-2 text-sm text-ink/60">
             Enter your email and we'll send you a reset link.

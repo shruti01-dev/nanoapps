@@ -2,11 +2,75 @@ import { useEffect, useState, type FormEvent } from 'react'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import { createProduct, deleteProduct, getProducts, updateProduct, uploadProductFile } from '../api/products'
+import { invalidateCatalog } from '../lib/catalog'
 import { getAdminOrders, getUsers, grantAccess } from '../api/admin'
 import type { AccountUser, CatalogProduct, OrderRecord } from '../api/types'
 import { formatInr, priceLabel } from '../lib/format'
 
-const field = 'border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-teal'
+const field = 'w-full min-w-0 max-w-full border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-teal'
+
+const tableWrap = 'mt-4 hidden max-w-full overflow-x-auto border border-line lg:block'
+const tableClass = 'w-full text-left text-sm'
+const cardList = 'mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden'
+const badge = 'shrink-0 border border-line bg-paper px-2 py-0.5 text-xs font-medium whitespace-nowrap'
+
+function ProductAdminCard({
+  product,
+  onEdit,
+  onDelete,
+}: {
+  product: CatalogProduct
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  const kind = product.type === 'web' ? 'Tools' : 'Software'
+  return (
+    <article className="border border-line bg-tile-blue px-3 py-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="min-w-0 text-sm font-medium text-ink [overflow-wrap:break-word]">{product.name}</h3>
+        <span className={`${badge} ${product.is_active ? 'text-teal' : 'text-ink/50'}`}>
+          {product.is_active ? 'Listed' : 'Hidden'}
+        </span>
+      </div>
+      <p className="mt-1.5 text-sm text-ink/70">
+        <span>{kind}</span>
+        <span className="px-1.5 text-ink/30" aria-hidden="true">·</span>
+        <span className="whitespace-nowrap">{priceLabel(product)}</span>
+      </p>
+      <div className="mt-2 flex items-center justify-end gap-4">
+        <button type="button" className="whitespace-nowrap text-sm text-teal" onClick={onEdit}>Edit</button>
+        <button type="button" className="whitespace-nowrap text-sm text-ink/60" onClick={onDelete}>Delete</button>
+      </div>
+    </article>
+  )
+}
+
+function UserAdminCard({ account }: { account: AccountUser }) {
+  const initial = account.name.trim().charAt(0).toUpperCase() || '?'
+  return (
+    <article className="border border-line bg-tile-teal p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-sm font-medium text-ink" aria-hidden="true">
+            {initial}
+          </span>
+          <h3 className="min-w-0 font-medium text-ink [overflow-wrap:break-word]">{account.name}</h3>
+        </div>
+        <span className={`${badge} ${account.is_verified ? 'text-teal' : 'text-ink/50'}`}>
+          {account.is_verified ? 'Verified' : 'Not verified'}
+        </span>
+      </div>
+      <div className="mt-3 border-t border-line pt-3">
+        <p className="text-sm text-ink/60">Email</p>
+        <p className="mt-0.5 text-sm text-ink/70 [overflow-wrap:break-word]">{account.email}</p>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+        <p className="text-sm text-ink/60">Role</p>
+        <span className={`${badge} text-ink`}>{account.role}</span>
+      </div>
+    </article>
+  )
+}
 
 const slugify = (text: string) =>
   text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
@@ -81,6 +145,7 @@ export default function Admin() {
       setSuccess(editingId ? 'Product updated.' : 'Product created.')
       setForm(emptyForm)
       setEditingId(null)
+      invalidateCatalog()
       await load()
     } catch (err: any) {
       setError(err.response?.data?.message || 'Could not save product.')
@@ -100,6 +165,7 @@ export default function Admin() {
       if (uploadProductId === product.id) setUploadProductId(null)
       if (grantProductId === product.id) setGrantProductId(null)
       setSuccess(`${product.name} deleted.`)
+      invalidateCatalog()
       await load()
     } catch (err: any) {
       setError(err.response?.data?.message || 'Could not delete product.')
@@ -148,6 +214,7 @@ export default function Admin() {
       })
       setSuccess('Link saved.')
       setLinkUrl('')
+      invalidateCatalog()
       await load()
     } catch (err: any) {
       setError(err.response?.data?.message || 'Could not save the link.')
@@ -173,6 +240,7 @@ export default function Admin() {
       setSuccess('Upload saved.')
       setVersion('')
       setUploadFiles([])
+      invalidateCatalog()
       await load()
     } catch (err: any) {
       setError(err.response?.data?.message || 'Upload failed.')
@@ -201,26 +269,26 @@ export default function Admin() {
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
       <main className="flex-1">
-        <section className="border-b border-line px-6 py-12">
+        <section className="border-b border-line px-4 py-12 min-[480px]:px-6 min-[480px]:py-16">
           <div className="mx-auto max-w-6xl">
             <h1 className="font-display text-2xl font-semibold text-ink">Admin</h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink/60">
+            <p className="mt-2 text-sm text-ink/60">
               Add products, upload desktop files, and grant access. Built-in web tools use the slugs
               image-compressor and data-cleaner. Subscription products need a Razorpay plan id.
             </p>
           </div>
         </section>
 
-        <section className="px-6 py-12">
+        <section className="min-w-0 px-4 py-10 min-[480px]:px-6 min-[480px]:py-12">
           <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-2">
-            <div className="bracket-card bg-tile-green p-6">
+            <div className="bracket-card min-w-0 bg-tile-green p-4 sm:p-6">
               <h2 className="font-display text-lg font-semibold text-ink">
                 {editingId ? 'Edit product' : 'Add product'}
               </h2>
               <form onSubmit={handleSaveProduct} className="mt-5 flex flex-col gap-3">
                 <input className={field} placeholder="Product name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 <textarea className={field} placeholder="Description" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <select className={field} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
                     <option value="web">Tools</option>
                     <option value="desktop">Software</option>
@@ -236,7 +304,7 @@ export default function Admin() {
                   </select>
                 </div>
                 {form.pricingModel === 'subscription' && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <select className={field} value={form.billingPeriod} onChange={(e) => setForm({ ...form, billingPeriod: e.target.value })}>
                       <option value="monthly">Monthly</option>
                       <option value="yearly">Yearly</option>
@@ -253,7 +321,7 @@ export default function Admin() {
                     Listed on the site
                   </label>
                 )}
-                <div className="mt-2 flex gap-3">
+                <div className="mt-2 flex flex-wrap gap-3">
                   <button type="submit" className="bg-blue px-4 py-2 text-sm font-medium text-paper transition hover:bg-blueprint">
                     {editingId ? 'Save changes' : 'Create product'}
                   </button>
@@ -266,8 +334,8 @@ export default function Admin() {
               </form>
             </div>
 
-            <div className="flex flex-col gap-10">
-              <div className="bracket-card bg-tile-orange p-6">
+            <div className="flex min-w-0 flex-col gap-10">
+              <div className="bracket-card min-w-0 bg-tile-orange p-4 sm:p-6">
                 <h2 className="font-display text-lg font-semibold text-ink">Upload or add a link</h2>
                 <form onSubmit={handleSaveLink} className="mt-5 flex flex-col gap-3">
                   <select className={field} value={uploadProductId ?? ''} onChange={(e) => {
@@ -313,7 +381,7 @@ export default function Admin() {
                       <input className={field} placeholder="Version (e.g. 1.0.0)" value={version} onChange={(e) => setVersion(e.target.value)} />
                       <input
                         key={uploadMode}
-                        className="text-sm text-ink/70"
+                        className="block w-full min-w-0 max-w-full text-sm text-ink/70"
                         type="file"
                         multiple={uploadMode === 'folder'}
                         {...(uploadMode === 'folder' ? { webkitdirectory: '', directory: '' } : {})}
@@ -330,7 +398,7 @@ export default function Admin() {
                 </form>
               </div>
 
-              <div className="bracket-card bg-tile-pink p-6">
+              <div className="bracket-card min-w-0 bg-tile-pink p-4 sm:p-6">
                 <h2 className="font-display text-lg font-semibold text-ink">Grant access</h2>
                 <p className="mt-2 text-sm text-ink/60">
                   Use this when you want to unlock a product for someone without a payment. Type the email of an account that already registered, choose the product, then grant access. That person can download it on their next login.
@@ -356,8 +424,18 @@ export default function Admin() {
 
           <div className="mx-auto mt-12 max-w-6xl">
             <h2 className="font-display text-lg font-semibold text-ink">All products</h2>
-            <div className="mt-4 overflow-x-auto border border-line bg-tile-blue">
-              <table className="w-full text-left text-sm">
+            <div className={cardList}>
+              {products.map((product) => (
+                <ProductAdminCard
+                  key={product.id}
+                  product={product}
+                  onEdit={() => startEdit(product)}
+                  onDelete={() => handleDelete(product)}
+                />
+              ))}
+            </div>
+            <div className={`${tableWrap} bg-tile-blue`}>
+              <table className={tableClass}>
                 <thead className="border-b border-line text-ink/60">
                   <tr>
                     <th className="px-4 py-3 font-medium">Name</th>
@@ -387,8 +465,8 @@ export default function Admin() {
 
           <div className="mx-auto mt-12 max-w-6xl">
             <h2 className="font-display text-lg font-semibold text-ink">Recent orders</h2>
-            <div className="mt-4 overflow-x-auto border border-line bg-tile-purple">
-              <table className="w-full text-left text-sm">
+            <div className="mt-4 max-w-full overflow-x-auto border border-line bg-tile-purple">
+              <table className="orders-table w-full text-left text-sm">
                 <thead className="border-b border-line text-ink/60">
                   <tr>
                     <th className="px-4 py-3 font-medium">Customer</th>
@@ -398,14 +476,23 @@ export default function Admin() {
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map((order) => (
-                    <tr key={order.id} className="border-b border-line last:border-0">
-                      <td className="px-4 py-3 text-ink">{order.email}</td>
-                      <td className="px-4 py-3 text-ink/70">{order.product_name}</td>
-                      <td className="px-4 py-3 text-ink/70">{formatInr(order.amount)}</td>
-                      <td className="px-4 py-3 text-ink/50">{order.status}</td>
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="orders-empty px-4 py-8 text-center">
+                        <p className="font-medium text-ink">No orders yet</p>
+                        <p className="mt-1 text-ink/60">Orders will appear here when customers make purchases.</p>
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    orders.map((order) => (
+                      <tr key={order.id} className="border-b border-line last:border-0">
+                        <td className="px-4 py-3 text-ink">{order.email}</td>
+                        <td className="px-4 py-3 text-ink/70">{order.product_name}</td>
+                        <td className="px-4 py-3 text-ink/70">{formatInr(order.amount)}</td>
+                        <td className="px-4 py-3 text-ink/50">{order.status}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -413,8 +500,13 @@ export default function Admin() {
 
           <div className="mx-auto mt-12 max-w-6xl">
             <h2 className="font-display text-lg font-semibold text-ink">Users</h2>
-            <div className="mt-4 overflow-x-auto border border-line bg-tile-teal">
-              <table className="w-full text-left text-sm">
+            <div className={cardList}>
+              {users.map((account) => (
+                <UserAdminCard key={account.id} account={account} />
+              ))}
+            </div>
+            <div className={`${tableWrap} bg-tile-teal`}>
+              <table className={tableClass}>
                 <thead className="border-b border-line text-ink/60">
                   <tr>
                     <th className="px-4 py-3 font-medium">Name</th>

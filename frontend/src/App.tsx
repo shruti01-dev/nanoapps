@@ -6,6 +6,7 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import VerifyEmail from './pages/VerifyEmail'
 import AuthConfirm from './pages/AuthConfirm'
+import EmailAction from './pages/EmailAction'
 import Tools from './pages/Tools'
 import Software from './pages/Software'
 import ProductDetail from './pages/ProductDetail'
@@ -31,6 +32,7 @@ function App() {
       <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
       <Route path="/auth/confirm" element={<AuthConfirm />} />
+      <Route path="/auth/action" element={<EmailAction />} />
       <Route path="/tools" element={<Tools />} />
       <Route path="/tools/:slug" element={<ProductDetail />} />
       <Route path="/software" element={<Software />} />

@@ -23,7 +23,7 @@ export default function BreathingBreak() {
   const scale = phase.phase === 'out' ? 'scale-100' : running ? 'scale-110' : 'scale-100'
 
   return (
-    <div className="category-surface rounded-[13px] border border-line p-6 text-center" style={categoryVars('breathing-break')}>
+    <div className="category-surface min-w-0 overflow-x-clip rounded-[13px] border border-line p-4 text-center min-[480px]:p-6" style={categoryVars('breathing-break')}>
       <h2 className="font-display text-lg font-semibold text-ink">A moment for yourself.</h2>
       <p className="mt-2 text-sm text-muted">In for 4 · hold for 4 · out for 6</p>
       <div className={`mx-auto mt-6 flex h-36 w-36 flex-col items-center justify-center rounded-full border-[12px] border-white bg-paper transition-transform duration-1000 ${scale}`} style={{ color: categoryForSlug('breathing-break')?.primary }}>

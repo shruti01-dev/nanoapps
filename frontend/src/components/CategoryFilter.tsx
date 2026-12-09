@@ -7,13 +7,13 @@ type CategoryFilterProps = {
 
 export default function CategoryFilter({ value, onChange }: CategoryFilterProps) {
   return (
-    <div className="mt-8 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Categories">
+    <div className="category-scroll mt-8 flex max-w-full gap-2" role="tablist" aria-label="Categories">
       <button
         type="button"
         role="tab"
         aria-selected={value === 'all'}
         onClick={() => onChange('all')}
-        className={`shrink-0 border px-3 py-2 text-sm font-medium transition ${value === 'all' ? 'border-blue bg-blue-soft text-blue' : 'border-line bg-paper text-ink hover:border-blue'}`}
+        className={`shrink-0 whitespace-nowrap border px-3 py-2 text-sm font-medium transition ${value === 'all' ? 'border-blue bg-blue-soft text-blue' : 'border-line bg-paper text-ink hover:border-blue'}`}
       >
         All
       </button>
@@ -26,7 +26,7 @@ export default function CategoryFilter({ value, onChange }: CategoryFilterProps)
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(category.id)}
-            className="shrink-0 border border-line bg-paper px-3 py-2 text-sm font-medium text-ink transition hover:bg-canvas"
+            className="shrink-0 whitespace-nowrap border border-line bg-paper px-3 py-2 text-sm font-medium text-ink transition hover:bg-canvas"
             style={selected ? {
               backgroundColor: categoryTheme[category.id].light,
               color: categoryTheme[category.id].primary,

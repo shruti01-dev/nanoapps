@@ -11,7 +11,7 @@ export default function Logo({ className = '', onDark = false }: LogoProps) {
     <img
       src={onDark ? logoOnDark : logo}
       alt="nanoapps"
-      className={`h-9 w-auto ${className}`}
+      className={`w-auto shrink-0 ${className || 'h-9'}`}
     />
   )
 }

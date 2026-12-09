@@ -2,9 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
-import { getDownloadUrl, getProduct } from '../api/products'
+import { getDownloadUrl } from '../api/products'
 import { useAuth } from '../context/AuthContext'
 import { priceLabel } from '../lib/format'
+import { loadProduct, peekProduct } from '../lib/catalog'
 import { categoryForSlug, categoryVars } from '../lib/categories'
 import type { CatalogProduct } from '../api/types'
 import ImageCompressor from '../tools/ImageCompressor'
@@ -65,24 +66,30 @@ export default function ProductDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const [product, setProduct] = useState<CatalogProduct | null>(null)
+  const [product, setProduct] = useState<CatalogProduct | null>(() => (slug ? peekProduct(slug) : null))
   const [hasAccess, setHasAccess] = useState(false)
+  const [accessReady, setAccessReady] = useState(false)
   const [licenseKey, setLicenseKey] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !(slug && peekProduct(slug)))
   const [platform, setPlatform] = useState('windows')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!slug) return
     let active = true
-    setLoading(true)
+    const known = peekProduct(slug)
+    if (known) setProduct(known)
+    setAccessReady(false)
+    setLoading(!known && !builtinBySlug[slug])
     setPlatform('windows')
-    getProduct(slug)
-      .then(({ data }) => {
+    loadProduct(slug)
+      .then((data) => {
         if (!active) return
         setProduct(data.product)
         setHasAccess(data.hasAccess)
         setLicenseKey(data.licenseKey)
+        setAccessReady(true)
         setError('')
       })
       .catch(() => {
@@ -92,7 +99,7 @@ export default function ProductDetail() {
           setError('')
           return
         }
-        setError('Product not found.')
+        if (!peekProduct(slug)) setError('Product not found.')
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -100,22 +107,30 @@ export default function ProductDetail() {
     return () => {
       active = false
     }
-  }, [slug, user?.id])
+  }, [slug, user?.id, attempt])
+
+  const displayed = product?.slug === slug ? product : null
+  const pendingAccess = Boolean(user) && !accessReady
+  const builtin = slug ? builtinBySlug[slug] : undefined
+  const Tool = displayed ? tools[displayed.slug] : undefined
+  const features = featureList(displayed?.slug || slug || '', displayed?.features)
+  const macReady = Boolean(displayed?.platforms.includes('mac'))
+  const canUseTool = Boolean(displayed && displayed.type === 'web' && (hasAccess || builtinBySlug[displayed.slug]))
 
   const buy = () => {
-    if (!product) return
+    if (!displayed || pendingAccess) return
     if (!user) {
       navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`)
       return
     }
-    if (!product.is_free) navigate(`/payment/${product.slug}`)
+    if (!displayed.is_free) navigate(`/payment/${displayed.slug}`)
   }
 
   const download = async (nextPlatform: string) => {
-    if (!product || !hasAccess) return
+    if (!displayed || !hasAccess) return
     setError('')
     try {
-      const { data } = await getDownloadUrl(product.id, nextPlatform)
+      const { data } = await getDownloadUrl(displayed.id, nextPlatform)
       const link = document.createElement('a')
       link.href = data.downloadUrl
       link.rel = 'noopener'
@@ -127,21 +142,15 @@ export default function ProductDetail() {
     }
   }
 
-  const builtin = slug ? builtinBySlug[slug] : undefined
-  const Tool = product ? tools[product.slug] : undefined
-  const features = featureList(product?.slug || slug || '', product?.features)
-  const macReady = Boolean(product?.platforms.includes('mac'))
-  const canUseTool = Boolean(product && product.type === 'web' && (hasAccess || builtinBySlug[product.slug]))
-
   const openInstaller = () => {
-    if (!product) return
+    if (!displayed) return
     if (platform === 'mac' && !macReady) return
     if (!user) {
       navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`)
       return
     }
     if (!hasAccess) {
-      if (!product.is_free) navigate(`/payment/${product.slug}`)
+      if (!displayed.is_free) navigate(`/payment/${displayed.slug}`)
       return
     }
     download(platform)
@@ -150,11 +159,18 @@ export default function ProductDetail() {
   return (
     <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
-      <main className="flex-1 px-6 py-14">
-        <div className="mx-auto max-w-5xl">
-          {loading && <p className="text-sm text-ink/60">Loading…</p>}
-          {!loading && error && !product && <p className="text-sm text-red-600">{error}</p>}
-          {!loading && !product && builtin && (
+      <main className="flex-1 px-4 py-10 min-[480px]:px-6 min-[480px]:py-14">
+        <div className="mx-auto min-w-0 max-w-5xl">
+          {loading && !displayed && <DetailSkeleton />}
+          {!loading && error && !displayed && (
+            <p className="text-sm text-red-600">
+              {error}{' '}
+              <button type="button" className="font-medium text-teal underline" onClick={() => setAttempt((current) => current + 1)}>
+                Try again
+              </button>
+            </p>
+          )}
+          {!loading && !displayed && builtin && (
             <DetailLayout
               kicker="Web tool"
               name={builtin.name}
@@ -165,37 +181,40 @@ export default function ProductDetail() {
               <div className="mt-8">{builtin.render()}</div>
             </DetailLayout>
           )}
-          {product && (
+          {displayed && (
             <>
               <DetailLayout
-                kicker={product.type === 'desktop' ? 'Desktop software' : 'Web tool'}
-                name={product.name}
-                description={product.description}
+                kicker={displayed.type === 'desktop' ? 'Desktop software' : 'Web tool'}
+                name={displayed.name}
+                description={displayed.description}
                 features={features}
-                slug={product.slug}
+                slug={displayed.slug}
                 licenseKey={licenseKey}
                 panel={
-                  product.type === 'desktop' ? (
+                  displayed.type === 'desktop' ? (
                     <InstallerCard
-                      name={product.name}
-                      slug={product.slug}
-                      price={priceLabel(product)}
+                      name={displayed.name}
+                      slug={displayed.slug}
+                      price={priceLabel(displayed)}
                       platform={platform}
                       macReady={macReady}
                       locked={!hasAccess}
-                      paid={!product.is_free}
+                      paid={!displayed.is_free}
+                      pending={pendingAccess}
                       error={error}
                       onPlatform={setPlatform}
                       onDownload={openInstaller}
                     />
                   ) : (
                     <WebToolCard
-                      slug={product.slug}
-                      price={priceLabel(product)}
-                      locked={!hasAccess && !builtinBySlug[product.slug]}
-                      paid={!product.is_free}
+                      slug={displayed.slug}
+                      price={priceLabel(displayed)}
+                      locked={!hasAccess && !builtinBySlug[displayed.slug]}
+                      paid={!displayed.is_free}
+                      pending={pendingAccess}
                       onOpen={() => {
-                        if (!hasAccess && !builtinBySlug[product.slug]) {
+                        if (pendingAccess) return
+                        if (!hasAccess && !builtinBySlug[displayed.slug]) {
                           buy()
                           return
                         }
@@ -215,6 +234,24 @@ export default function ProductDetail() {
         </div>
       </main>
       <Footer />
+    </div>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]" aria-hidden="true">
+      <div>
+        <span className="block h-3 w-24 animate-pulse bg-line" />
+        <span className="mt-3 block h-8 w-2/3 animate-pulse bg-line" />
+        <span className="mt-4 block h-4 w-full animate-pulse bg-line" />
+        <span className="mt-2 block h-4 w-5/6 animate-pulse bg-line" />
+      </div>
+      <div className="bracket-card bg-canvas p-4 min-[480px]:p-6">
+        <span className="block h-3 w-20 animate-pulse bg-line" />
+        <span className="mt-3 block h-6 w-1/2 animate-pulse bg-line" />
+        <span className="mt-4 block h-10 w-full animate-pulse bg-line" />
+      </div>
     </div>
   )
 }
@@ -242,13 +279,13 @@ function DetailLayout({
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]" style={categoryVars(slug)}>
-      <section>
+      <section className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {category && <p className="text-xs font-medium" style={{ color: 'var(--category)' }}>{category.name}</p>}
           <p className="text-xs text-ink/50">{kicker}</p>
         </div>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">{name}</h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink/70">{description}</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold break-words text-ink">{name}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-ink/70">{description}</p>
         {features.length > 0 && (
           <ol className="mt-8 border-t border-line">
             {features.map((feature, index) => (
@@ -261,7 +298,7 @@ function DetailLayout({
         )}
         {licenseKey && (
           <p className="mt-4 text-sm text-ink/80">
-            License key: <span className="font-medium text-ink">{licenseKey}</span>
+            License key: <span className="font-medium break-all text-ink">{licenseKey}</span>
           </p>
         )}
         {children}
@@ -279,6 +316,7 @@ function InstallerCard({
   macReady,
   locked,
   paid,
+  pending,
   error,
   onPlatform,
   onDownload,
@@ -290,19 +328,22 @@ function InstallerCard({
   macReady: boolean
   locked: boolean
   paid: boolean
+  pending: boolean
   error: string
   onPlatform: (platform: string) => void
   onDownload: () => void
 }) {
   const selectedMac = platform === 'mac'
-  const buttonLabel = selectedMac && !macReady
-    ? 'Coming soon'
-    : locked && paid
-      ? 'Pay now'
-      : `Download for ${selectedMac ? 'Mac' : 'Windows'}`
+  const buttonLabel = pending
+    ? `Download for ${selectedMac ? 'Mac' : 'Windows'}`
+    : selectedMac && !macReady
+      ? 'Coming soon'
+      : locked && paid
+        ? 'Pay now'
+        : `Download for ${selectedMac ? 'Mac' : 'Windows'}`
 
   return (
-    <aside className="category-surface bracket-card p-6" style={categoryVars(slug)}>
+    <aside className="category-surface bracket-card min-w-0 p-4 min-[480px]:p-6" style={categoryVars(slug)}>
       <p className="text-xs font-medium" style={{ color: 'var(--category)' }}>Installer</p>
       <h2 className="mt-2 font-display text-xl font-semibold text-ink">Choose your system</h2>
       <p className="mt-2 text-sm leading-relaxed text-ink/70">
@@ -325,7 +366,7 @@ function InstallerCard({
       </div>
       <button
         type="button"
-        disabled={selectedMac && !macReady}
+        disabled={pending || (selectedMac && !macReady)}
         onClick={onDownload}
         className="mt-5 w-full bg-blue px-4 py-3 text-sm font-medium text-paper transition hover:bg-blueprint disabled:cursor-not-allowed disabled:bg-paper disabled:text-ink/40"
       >
@@ -347,16 +388,18 @@ function WebToolCard({
   price,
   locked,
   paid,
+  pending,
   onOpen,
 }: {
   slug: string
   price: string
   locked: boolean
   paid: boolean
+  pending: boolean
   onOpen: () => void
 }) {
   return (
-    <aside className="category-surface bracket-card p-6" style={categoryVars(slug)}>
+    <aside className="category-surface bracket-card min-w-0 p-4 min-[480px]:p-6" style={categoryVars(slug)}>
       <p className="text-xs font-medium" style={{ color: 'var(--category)' }}>In the browser</p>
       <h2 className="mt-2 font-display text-xl font-semibold text-ink">Open it here</h2>
       <p className="mt-2 text-sm leading-relaxed text-ink/70">
@@ -364,10 +407,11 @@ function WebToolCard({
       </p>
       <button
         type="button"
+        disabled={pending}
         onClick={onOpen}
-        className="mt-5 w-full bg-blue px-4 py-3 text-sm font-medium text-paper transition hover:bg-blueprint"
+        className="mt-5 w-full bg-blue px-4 py-3 text-sm font-medium text-paper transition hover:bg-blueprint disabled:cursor-not-allowed disabled:bg-paper disabled:text-ink/40"
       >
-        {locked && paid ? 'Pay now' : 'Open this tool'}
+        {pending || !(locked && paid) ? 'Open this tool' : 'Pay now'}
       </button>
     </aside>
   )
